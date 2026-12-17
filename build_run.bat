@@ -23,7 +23,7 @@ if errorlevel 1 (
     echo No se encontro Cargo. Instala Rust y vuelve a abrir la terminal. 1>&2
     goto :restore
 )
-echo Compilando y ejecutando SOBarCodex...
+echo Compilando y ejecutando SOBar...
 cargo.exe run --locked %profile%
 set "result=%errorlevel%"
 :restore

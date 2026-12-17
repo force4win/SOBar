@@ -19,7 +19,7 @@ pub fn error(message: &str) {
         MessageBoxW(
             null_mut(),
             wide(message).as_ptr(),
-            wide("SOBarCodex").as_ptr(),
+            wide("SOBar").as_ptr(),
             MB_ICONERROR,
         );
     }
@@ -91,7 +91,7 @@ fn tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
         hIcon: unsafe { LoadIconW(null_mut(), IDI_APPLICATION) },
         ..Default::default()
     };
-    let tip = wide("SOBarCodex");
+    let tip = wide("SOBar");
     data.szTip[..tip.len()].copy_from_slice(&tip);
     data
 }

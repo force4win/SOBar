@@ -1,6 +1,6 @@
-﻿# Guía completa para subir SOBarCodex a GitHub y publicar Releases
+﻿# Guía completa para subir SOBar a GitHub y publicar Releases
 
-Al terminar tendrás el código en GitHub y una página de descarga con un ZIP para Windows x64 y su suma SHA-256. Quien descargue el ZIP podrá usar la barra sin instalar Rust.
+Al terminar tendrás el código en GitHub y una página de descarga con SOBar.exe, un ZIP para Windows x64 y su suma SHA-256. Quien descargue el ZIP podrá usar la barra sin instalar Rust.
 
 Toda la compilación se realiza en tu equipo. Si solo quieres preparar los archivos, empieza en la sección 4.1. Puedes crear el repositorio y publicar más tarde.
 
@@ -9,12 +9,12 @@ Toda la compilación se realiza en tu equipo. Si solo quieres preparar los archi
 Abre PowerShell en la carpeta del proyecto. Ejecuta los bloques en orden y detente si un comando falla.
 
 ```powershell
-Set-Location D:\WorkSpace\SOBarCodex
+Set-Location (git rev-parse --show-toplevel)
 git status -sb
 git remote -v
 git tag --list
 git ls-files
-git check-ignore config.json target/release/rust-taskbar-launcher.exe
+git check-ignore config.json target/release/SOBar.exe
 rustc -vV
 cargo --version
 ```
@@ -42,7 +42,7 @@ Si faltan herramientas, ejecuta `rustup component add rustfmt clippy`. Cuando to
 ```powershell
 git add -- Cargo.toml Cargo.lock GUIA_GITHUB_RELEASES.md build_release.bat build_release.ps1 README.md .gitignore
 git diff --cached --stat
-git commit -m "Documentar la publicación y preparar la versión de SOBarCodex"
+git commit -m "Documentar la publicación y preparar la versión de SOBar"
 git status --short
 ```
 
@@ -51,7 +51,7 @@ Si ya habías guardado esos cambios en un commit, continúa. Antes de etiquetar,
 ## 3. Crear el repositorio y subir la rama
 
 1. Entra en [github.com/new](https://github.com/new) y elige tu cuenta o tu organización.
-2. Escribe **SOBarCodex**. Si quieres descargas abiertas, selecciona **Public**. En un repositorio privado solo podrán descargar quienes tengan acceso.
+2. Escribe **SOBar**. Si quieres descargas abiertas, selecciona **Public**. En un repositorio privado solo podrán descargar quienes tengan acceso.
 3. Crea el repositorio vacío. Deja sin marcar la creación de README, licencia y .gitignore. Puedes añadir después una licencia acorde con los permisos que quieras conceder.
 4. Copia la URL HTTPS. En la misma terminal ejecuta el bloque y pega esa URL cuando se solicite.
 
@@ -68,7 +68,7 @@ Si ya existe `origin`, comprueba su dirección y omite `git remote add` cuando s
 
 ## 4. Ruta manual desde PowerShell y la web
 
-### 4.1. Generar los dos archivos en Windows x64
+### 4.1. Generar los archivos en Windows x64
 
 Haz doble clic en **build_release.bat** o ejecuta desde PowerShell el siguiente comando.
 
@@ -81,8 +81,9 @@ El BAT ejecuta el script local build_release.ps1, comprueba la plataforma, lee l
 
 Con la versión 0.1.0 encontrarás estos archivos en la carpeta **dist/v0.1.0/**.
 
-- **SOBarCodex-v0.1.0-Windows-x64.zip** incluye SOBarCodex.exe, README.md y LICENSE si existe.
-- **SOBarCodex-v0.1.0-Windows-x64.zip.sha256** contiene la suma de comprobación del ZIP.
+- **SOBar.exe** permite la descarga directa sin descomprimir el ZIP.
+- **SOBar-v0.1.0-Windows-x64.zip** incluye SOBar.exe, README.md y LICENSE si existe.
+- **SOBar-v0.1.0-Windows-x64.zip.sha256** contiene la suma de comprobación del ZIP.
 
 La carpeta dist está excluida de Git. Repetir el proceso con la misma versión reemplaza ese paquete local. Si falla, revisa el error antes de subir archivos de una ejecución anterior. Prueba el ZIP siguiendo la sección 5.
 
@@ -92,7 +93,7 @@ Abre PowerShell en el proyecto y consulta el commit y las etiquetas.
 
 ```powershell
 $meta = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
-$version = ($meta.packages | Where-Object name -eq 'rust-taskbar-launcher').version
+$version = ($meta.packages | Where-Object name -eq 'SOBar').version
 if (!$version) { throw 'No se pudo leer la versión' }
 $tag = "v$version"
 git status --short
@@ -103,20 +104,20 @@ git ls-remote --tags origin "refs/tags/$tag"
 Si las dos consultas de etiqueta están vacías y no hubo errores, ejecuta lo siguiente.
 
 ```powershell
-git tag -a $tag -m "SOBarCodex $tag"
+git tag -a $tag -m "SOBar $tag"
 git push origin $tag
 ```
 
 ### 4.3. Adjuntar los archivos
 
 1. En el repositorio abre **Releases → Draft a new release** o **Create a new release**.
-2. Elige la etiqueta existente, por ejemplo `v0.1.0`. Escribe **SOBarCodex v0.1.0** como título si esa es tu versión.
-3. Describe los cambios y adjunta el ZIP y el archivo `.zip.sha256` generados en `dist/v<versión>/`.
+2. Elige la etiqueta existente, por ejemplo `v0.1.0`. Escribe **SOBar v0.1.0** como título si esa es tu versión.
+3. Describe los cambios y adjunta `SOBar.exe`, el ZIP y el archivo `.zip.sha256` generados en `dist/v<versión>/`.
 4. Revisa la vista previa. Marca *pre-release* únicamente para versiones preliminares. Pulsa **Publish release**.
 
 Puedes adaptar estas notas para la primera versión.
 
-> Barra flotante para Windows x64 con accesos a programas y scripts. Permite mover, redimensionar y guardar la barra. Descarga el ZIP de Windows, extrae su contenido y abre SOBarCodex.exe. Para añadir un programa, selecciona Inicio → Añadir acceso → Examinar. El acceso Respaldo Diario es un ejemplo y requiere una ruta válida.
+> Barra flotante para Windows x64 con accesos a programas y scripts. Permite mover, redimensionar y guardar la barra. Descarga SOBar.exe, guárdalo en una carpeta con permisos de escritura y ábrelo. Para añadir un programa, selecciona Inicio → Añadir acceso → Examinar. El acceso Respaldo Diario es un ejemplo y requiere una ruta válida.
 
 Continúa en la sección 5. [Guía oficial de Releases](https://docs.github.com/es/repositories/releasing-projects-on-github/managing-releases-in-a-repository).
 
@@ -127,20 +128,20 @@ En **Releases → Assets** descarga el ZIP que contiene **Windows-x64** y su arc
 Desde la carpeta de descargas, ajusta la versión y comprueba la integridad antes de extraer.
 
 ```powershell
-$zip = 'SOBarCodex-v0.1.0-Windows-x64.zip'
+$zip = 'SOBar-v0.1.0-Windows-x64.zip'
 $esperado = ((Get-Content "$zip.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $esperado) {
     throw 'El ZIP no coincide con el hash publicado'
 }
-Expand-Archive -Path $zip -DestinationPath ./SOBarCodex-prueba
+Expand-Archive -Path $zip -DestinationPath ./SOBar-prueba
 ```
 
 Abre la carpeta extraída, ejecuta la aplicación y prueba añadir un acceso, mover la barra y reiniciar. El hash comprueba que coincide con el archivo publicado. La firma digital del ejecutable es un proceso adicional.
 
-Para enlazar siempre a la última versión estable, reemplaza TU_USUARIO en este enlace y añádelo al README.
+El enlace directo funcionará cuando la última Release incluya el archivo con el nombre exacto `SOBar.exe`. Si ya publicaste la versión del ejemplo, usa una nueva versión antes de crear la siguiente etiqueta.
 
 ```markdown
-[Descargar SOBarCodex para Windows](https://github.com/TU_USUARIO/SOBarCodex/releases/latest)
+[Descargar SOBar para Windows](https://github.com/force4win/SOBar/releases/latest/download/SOBar.exe)
 ```
 
 ## 6. Siguientes versiones y problemas habituales
@@ -152,4 +153,4 @@ Para corregir un error, por ejemplo, pasa de 0.1.0 a 0.1.1. Para añadir funcion
 | Git rechaza la subida de main | Ejecuta `git fetch origin` y revisa `git log --oneline --graph --all`. Si GitHub ya contiene archivos, integra los cambios antes de subir. Evita forzar la subida. |
 | La etiqueta ya existe | Revisa el commit con `git show v0.1.0`. Conserva las versiones publicadas y usa una etiqueta nueva para correcciones. |
 | Windows impide reemplazar el EXE | Cierra la barra desde Inicio → Salir, también si está oculta en la bandeja. |
-| Solo aparecen archivos de código fuente | Edita la Release y adjunta el ZIP y su suma. |
+| Solo aparecen archivos de código fuente | Edita la Release y adjunta `SOBar.exe`, el ZIP y su suma. |

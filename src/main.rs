@@ -15,7 +15,7 @@ fn main() -> ExitCode {
         }
     };
     if let Err(error) = ui::run(config) {
-        native::error(&format!("No se pudo abrir SOBarCodex: {error}"));
+        native::error(&format!("No se pudo abrir SOBar: {error}"));
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

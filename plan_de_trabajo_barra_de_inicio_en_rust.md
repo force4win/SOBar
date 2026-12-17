@@ -74,7 +74,7 @@ Guarda este archivo como referencia en la raíz de tu proyecto. La IA se encarga
 ## 2. Arquitectura del proyecto
 
 ```text
-rust-taskbar-launcher/
+SOBar/
 ├── Cargo.toml
 ├── config.json         # Se autogenera si no existe
 └── src/

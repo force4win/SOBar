@@ -1,14 +1,14 @@
-﻿# SOBarCodex
+﻿# SOBar
 
 Lanzador de programas y scripts para Windows escrito en Rust. La barra permite abrir aplicaciones, ejecutar scripts y administrar accesos desde una ventana de configuración. El menú **Inicio** incluye las opciones de posición, bandeja y salida.
 
 ## Usar el paquete descargado
 
-Extrae todo el ZIP en una carpeta con permisos de escritura y abre **SOBarCodex.exe**. La primera ejecución crea `config.json`. Para actualizar, cierra la barra desde Inicio → Salir y reemplaza el ejecutable conservando tu configuración.
+Guarda el ejecutable descargado directamente o extrae todo el ZIP en una carpeta con permisos de escritura y abre **SOBar.exe**. La primera ejecución crea `config.json`. Para actualizar, cierra la barra desde Inicio → Salir y reemplaza el ejecutable conservando tu configuración.
 
 ## Crear el ZIP de distribución en tu equipo
 
-Ejecuta **build_release.bat** para probar, compilar y empaquetar la versión indicada en Cargo.toml. Los dos archivos para subir manualmente a GitHub Releases quedan en `dist/v<versión>/`. Consulta la [guía de publicación](GUIA_GITHUB_RELEASES.md) en el repositorio.
+Ejecuta **build_release.bat** para probar, compilar y empaquetar la versión indicada en Cargo.toml. El ejecutable independiente, el ZIP y la suma SHA-256 del ZIP para subir manualmente a GitHub Releases quedan en `dist/v<versión>/`. Consulta la [guía de publicación](GUIA_GITHUB_RELEASES.md) en el repositorio.
 
 ## Inicio rápido para desarrollo
 
@@ -24,7 +24,7 @@ La primera compilación puede necesitar Internet para descargar dependencias. La
 
 El script cambia a la carpeta del proyecto, ejecuta `cargo run --locked` y vuelve al directorio original. Cargo compila en modo desarrollo si hay cambios y ejecuta el binario solo si la compilación tiene éxito. La pausa final permite leer el resultado al abrir el script con doble clic.
 
-Para compilar y ejecutar la versión optimizada, usa `--release`. El ejecutable queda en `target\release\rust-taskbar-launcher.exe` con la configuración estándar de Cargo.
+Para compilar y ejecutar la versión optimizada, usa `--release`. El ejecutable queda en `target\release\SOBar.exe` con la configuración estándar de Cargo.
 
 ```powershell
 .\build_run.bat --release
@@ -114,7 +114,7 @@ Ejecuta estos comandos desde la raíz del proyecto.
 | `cargo test --locked` | Prueba la creación, la lectura, la conservación de cambios y el rechazo de configuraciones inválidas. |
 | `cargo fmt --check` | Comprueba el formato. |
 | `cargo clippy --locked --all-targets -- -D warnings` | Analiza el código y considera los avisos como errores. |
-| `cargo build --release --locked` | Genera el ejecutable optimizado en `target\release\rust-taskbar-launcher.exe` con la configuración estándar de Cargo. |
+| `cargo build --release --locked` | Genera el ejecutable optimizado en `target\release\SOBar.exe` con la configuración estándar de Cargo. |
 
 Si faltan las herramientas de análisis, ejecuta `rustup component add rustfmt clippy`.
 

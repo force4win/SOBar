@@ -46,7 +46,7 @@ pub fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
         ..Default::default()
     };
     eframe::run_native(
-        "SOBarCodex",
+        "SOBar",
         options,
         Box::new(move |cc| {
             let RawWindowHandle::Win32(handle) = cc.window_handle()?.as_raw() else {
