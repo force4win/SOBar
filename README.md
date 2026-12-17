@@ -2,7 +2,15 @@
 
 Lanzador de programas y scripts para Windows escrito en Rust. La barra permite abrir aplicaciones, ejecutar scripts y administrar accesos desde una ventana de configuración. El menú **Inicio** incluye las opciones de posición, bandeja y salida.
 
-## Inicio rápido
+## Usar el paquete descargado
+
+Extrae todo el ZIP en una carpeta con permisos de escritura y abre **SOBarCodex.exe**. La primera ejecución crea `config.json`. Para actualizar, cierra la barra desde Inicio → Salir y reemplaza el ejecutable conservando tu configuración.
+
+## Crear el ZIP de distribución en tu equipo
+
+Ejecuta **build_release.bat** para probar, compilar y empaquetar la versión indicada en Cargo.toml. Los dos archivos para subir manualmente a GitHub Releases quedan en `dist/v<versión>/`. Consulta la [guía de publicación](GUIA_GITHUB_RELEASES.md) en el repositorio.
+
+## Inicio rápido para desarrollo
 
 1. Instala Rust estable con Cargo mediante [rustup](https://rustup.rs/). Para la cadena de herramientas MSVC, instala las herramientas de compilación de Visual Studio con desarrollo de escritorio en C++ y el SDK de Windows.
 2. Abre una terminal nueva y comprueba la instalación con `rustc --version` y `cargo --version`. El proyecto usa la edición 2024 de Rust.
@@ -134,6 +142,3 @@ Si faltan las herramientas de análisis, ejecuta `rustup component add rustfmt c
 ## Plan de desarrollo
 
 El [plan de trabajo](plan_de_trabajo_barra_de_inicio_en_rust.md) recoge las cinco fases implementadas.
-
-
-

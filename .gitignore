@@ -1,5 +1,6 @@
 # Rust y Cargo. Cargo.lock se versiona con la aplicacion.
 /target/
+/dist/
 **/*.rs.bk
 
 # Preferencias locales y guardados temporales. Se conserva src/default.json.
