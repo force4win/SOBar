@@ -1,0 +1,49 @@
+{
+  "position": {
+    "mode": "floating",
+    "x": 100,
+    "y": 100,
+    "width": 360, "height": 52,
+    "always_on_top": true,
+    "locked": false
+  },
+  "appearance": {
+    "opacity": 0.92,
+    "background_hex": "#1E1E2E",
+    "text_hex": "#CDD6F4",
+    "accent_hex": "#89B4FA",
+    "font_size": 14.0
+  },
+  "items": [
+    {
+      "id": "notepad",
+      "name": "Bloc de notas",
+      "kind": "program",
+      "path": "C:\\Windows\\System32\\notepad.exe",
+      "args": [],
+      "working_dir": null,
+      "show_console": false,
+      "enabled": true
+    },
+    {
+      "id": "explorer",
+      "name": "Explorador",
+      "kind": "program",
+      "path": "C:\\Windows\\explorer.exe",
+      "args": ["C:\\"],
+      "working_dir": null,
+      "show_console": false,
+      "enabled": true
+    },
+    {
+      "id": "script_ejemplo",
+      "name": "Respaldo Diario",
+      "kind": "bat",
+      "path": "C:\\Mis Scripts\\respaldo.bat",
+      "args": ["--auto"],
+      "working_dir": "C:\\Mis Scripts",
+      "show_console": true,
+      "enabled": true
+    }
+  ]
+}

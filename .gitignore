@@ -1,0 +1,19 @@
+# Rust y Cargo. Cargo.lock se versiona con la aplicacion.
+/target/
+**/*.rs.bk
+
+# Preferencias locales y guardados temporales. Se conserva src/default.json.
+/config.json
+/config.*.tmp
+
+# Registros y residuos de Windows
+*.log
+Thumbs.db
+[Dd]esktop.ini
+
+# Archivos locales de editores
+/.vs/
+/.idea/
+*.swp
+*.swo
+*~
