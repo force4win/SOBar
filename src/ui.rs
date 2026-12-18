@@ -31,6 +31,7 @@ fn bounds(p: &Position, area: Rect) -> Rect {
 pub fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
     let rect = bounds(&config.position, work_area()?);
     let mut viewport = egui::ViewportBuilder::default()
+        .with_icon(native::icon5())
         .with_decorations(false)
         .with_drag_and_drop(true)
         .with_resizable(!config.position.locked)

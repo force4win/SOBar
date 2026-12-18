@@ -30,6 +30,7 @@ impl Editor {
     pub fn show(&mut self, ctx: &egui::Context) -> Action {
         let mut action = Action::Open;
         let builder = ViewportBuilder::default()
+            .with_icon(native::icon5())
             .with_title("SOBar · Configuración")
             .with_inner_size([610., 620.])
             .with_min_inner_size([440., 400.])

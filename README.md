@@ -10,6 +10,16 @@ Guarda el ejecutable descargado directamente o extrae todo el ZIP en una carpeta
 
 Ejecuta **build_release.bat** para probar, compilar y empaquetar la versión indicada en Cargo.toml. El ejecutable independiente, el ZIP y la suma SHA-256 del ZIP para subir manualmente a GitHub Releases quedan en `dist/v<versión>/`. Consulta la [guía de publicación](GUIA_GITHUB_RELEASES.md) en el repositorio.
 
+## Icono de SOBar · `icon5`
+
+El [diseño original](assets/icon5.png) y el [icono de Windows](assets/icon5.ico) están en `assets/`. Para localizar todas las referencias, busca **icon5** en el proyecto.
+
+1. Reemplaza `assets/icon5.png` por una imagen cuadrada con transparencia.
+2. Desde la raíz ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\assets\icon5.ps1` para regenerar el ICO en nueve tamaños.
+3. Cierra SOBar y ejecuta `build_release.bat`. El icono queda incluido en el ejecutable, las ventanas y la bandeja del sistema.
+
+El archivo `assets/icon5.rc` identifica el icono como recurso **5**. El script `build.rs` usa el compilador de recursos del SDK de Windows. Si está instalado en otra ubicación, asigna la ruta completa de `rc.exe` a la variable de entorno `RC`.
+
 ## Inicio rápido para desarrollo
 
 1. Instala Rust estable con Cargo mediante [rustup](https://rustup.rs/). Para la cadena de herramientas MSVC, instala las herramientas de compilación de Visual Studio con desarrollo de escritorio en C++ y el SDK de Windows.

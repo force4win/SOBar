@@ -10,6 +10,17 @@ use windows_sys::Win32::{
     UI::{Controls::Dialogs::*, Shell::*, WindowsAndMessaging::*},
 };
 
+pub fn icon5() -> std::sync::Arc<eframe::egui::IconData> {
+    static ICON: std::sync::OnceLock<std::sync::Arc<eframe::egui::IconData>> =
+        std::sync::OnceLock::new();
+    ICON.get_or_init(|| {
+        eframe::icon_data::from_png_bytes(include_bytes!(concat!(env!("OUT_DIR"), "/icon5.png")))
+            .expect("icon5 PNG")
+            .into()
+    })
+    .clone()
+}
+
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
@@ -88,7 +99,18 @@ fn tray_data(hwnd: HWND) -> NOTIFYICONDATAW {
         uID: 1,
         uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP,
         uCallbackMessage: TRAY,
-        hIcon: unsafe { LoadIconW(null_mut(), IDI_APPLICATION) },
+        // icon5: resource 5 in assets/icon5.rc. Windows owns this shared handle.
+        hIcon: unsafe {
+            let module = GetWindowLongPtrW(hwnd, GWLP_HINSTANCE) as HINSTANCE;
+            LoadImageW(
+                module,
+                5 as *const u16,
+                IMAGE_ICON,
+                GetSystemMetrics(SM_CXSMICON),
+                GetSystemMetrics(SM_CYSMICON),
+                LR_SHARED,
+            )
+        },
         ..Default::default()
     };
     let tip = wide("SOBar");
