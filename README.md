@@ -1,4 +1,4 @@
-﻿# SOBar
+# SOBar
 
 Lanzador de programas y scripts para Windows escrito en Rust. La barra permite abrir aplicaciones, ejecutar scripts y administrar accesos desde una ventana de configuración. El menú **Inicio** incluye las opciones de posición, bandeja y salida.
 
@@ -12,13 +12,9 @@ Ejecuta **build_release.bat** para probar, compilar y empaquetar la versión ind
 
 ## Icono de SOBar · `icon5`
 
-El [diseño original](assets/icon5.png) y el [icono de Windows](assets/icon5.ico) están en `assets/`. Para localizar todas las referencias, busca **icon5** en el proyecto.
+Para cambiar el icono, reemplaza [assets/icon5.png](assets/icon5.png) por una imagen cuadrada con transparencia. Cierra SOBar y ejecuta `build_release.bat`.
 
-1. Reemplaza `assets/icon5.png` por una imagen cuadrada con transparencia.
-2. Desde la raíz ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\assets\icon5.ps1` para regenerar el ICO en nueve tamaños.
-3. Cierra SOBar y ejecuta `build_release.bat`. El icono queda incluido en el ejecutable, las ventanas y la bandeja del sistema.
-
-El archivo `assets/icon5.rc` identifica el icono como recurso **5**. El script `build.rs` usa el compilador de recursos del SDK de Windows. Si está instalado en otra ubicación, asigna la ruta completa de `rc.exe` a la variable de entorno `RC`.
+Cargo genera automáticamente los nueve tamaños y los recursos de Windows en la carpeta de compilación. El ejecutable incluye el icono de las ventanas y de la bandeja. Si el SDK de Windows está en otra ubicación, configura la variable `RC` con la ruta completa de `rc.exe`.
 
 ## Inicio rápido para desarrollo
 

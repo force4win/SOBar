@@ -16,32 +16,43 @@ fn resource_compiler() -> PathBuf {
         .unwrap_or_else(|| "rc.exe".into())
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use image::{
+        ExtendedColorType,
+        codecs::ico::{IcoEncoder, IcoFrame},
+        imageops::FilterType,
+    };
+
     println!("cargo:rerun-if-env-changed=RC");
-    println!("cargo:rerun-if-changed=assets/icon5.ico");
-    println!("cargo:rerun-if-changed=assets/icon5.rc");
+    println!("cargo:rerun-if-changed=assets/icon5.png");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let res = out.join("icon5.res");
+    let source = image::open("assets/icon5.png")?;
+    let mut frames = Vec::new();
+    for size in [16, 20, 24, 32, 40, 48, 64, 128, 256] {
+        let pixels = source
+            .resize_exact(size, size, FilterType::Lanczos3)
+            .into_rgba8();
+        if size == 64 {
+            pixels.save(out.join("icon5.png"))?;
+        }
+        frames.push(IcoFrame::as_png(
+            &pixels,
+            size,
+            size,
+            ExtendedColorType::Rgba8,
+        )?);
+    }
+    IcoEncoder::new(fs::File::create(out.join("icon5.ico"))?).encode_images(&frames)?;
+    fs::write(out.join("icon5.rc"), "5 ICON \"icon5.ico\"\n")?;
     let status = Command::new(resource_compiler())
-        .args(["/nologo", "/fo"])
-        .arg(&res)
-        .arg("assets/icon5.rc")
+        .current_dir(&out)
+        .args(["/nologo", "/fo", "icon5.res", "icon5.rc"])
         .status()
         .expect("Instala Windows SDK o indica la ruta de rc.exe en RC");
     assert!(status.success(), "Error al compilar icon5.rc");
-    println!("cargo:rustc-link-arg-bin=SOBar={}", res.display());
-
-    // icon5: use the 64 px PNG from the same ICO for both egui windows.
-    let ico = fs::read("assets/icon5.ico").unwrap();
-    let count = u16::from_le_bytes([ico[4], ico[5]]) as usize;
-    let entry = ico[6..]
-        .as_chunks::<16>()
-        .0
-        .iter()
-        .take(count)
-        .find(|e| e[0] == 64 && e[1] == 64)
-        .expect("Falta el icono de 64 px. Ejecuta assets/icon5.ps1");
-    let size = u32::from_le_bytes(entry[8..12].try_into().unwrap()) as usize;
-    let start = u32::from_le_bytes(entry[12..16].try_into().unwrap()) as usize;
-    fs::write(out.join("icon5.png"), &ico[start..start + size]).unwrap();
+    println!(
+        "cargo:rustc-link-arg-bin=SOBar={}",
+        out.join("icon5.res").display()
+    );
+    Ok(())
 }
