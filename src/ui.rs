@@ -3,9 +3,10 @@ use crate::{
     editor::{Action, Editor},
     icon, launcher,
     native::{self, Monitor},
+    theme::{self, Theme},
 };
 use eframe::egui::{
-    self, Button, Color32, Context, Rect, RichText, Sense, ViewportCommand, WindowLevel, pos2, vec2,
+    self, Button, Context, Rect, RichText, Sense, ViewportCommand, WindowLevel, pos2, vec2,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
@@ -80,7 +81,7 @@ pub fn run(config: Config) -> Result<(), Box<dyn std::error::Error>> {
             if let Some(rect) = placement(&config.position, &native::monitors()) {
                 native::place(hwnd, rect);
             }
-            cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            apply_theme(&cc.egui_ctx, &config);
             Ok(Box::new(Bar {
                 config,
                 hwnd,
@@ -106,6 +107,12 @@ struct Bar {
         std::sync::mpsc::Sender<String>,
         std::sync::mpsc::Receiver<String>,
     ),
+}
+
+/// Both system modes get the same style, so Windows cannot change the colors.
+fn apply_theme(ctx: &Context, config: &Config) {
+    let theme = Theme::new(&config.appearance);
+    ctx.all_styles_mut(|style| theme.style(style));
 }
 
 /// What the user pressed on the bar during one frame.
@@ -149,6 +156,7 @@ impl Bar {
         self.icons
             .retain(|key, _| next.items.iter().any(|item| icon::Key::new(item) == *key));
         self.config = next;
+        apply_theme(ctx, &self.config);
         ctx.request_repaint();
         Ok(())
     }
@@ -260,9 +268,8 @@ impl Bar {
 
     fn item_buttons(&mut self, ui: &mut egui::Ui, vertical: bool, clicks: &mut Clicks) {
         let ctx = ui.ctx().clone();
-        let a = &self.config.appearance;
-        let fg = Color32::from_hex(&a.text_hex).unwrap_or(Color32::WHITE);
-        let accent = Color32::from_hex(&a.accent_hex).unwrap_or(Color32::LIGHT_BLUE);
+        let theme = Theme::new(&self.config.appearance);
+        let font_size = self.config.appearance.font_size;
         let compact = vertical || ui.available_width() < 460.;
         for (n, item) in self
             .config
@@ -278,33 +285,12 @@ impl Bar {
                     key.load()
                         .map(|image| ctx.load_texture(&item.path, image, Default::default()))
                 });
-            let label = RichText::new(&item.name)
-                .color(fg)
-                .size(a.font_size.clamp(10., 20.));
-            let button = if let Some(tex) = icon {
-                let image = egui::Image::new((tex.id(), vec2(22., 22.)));
-                if compact {
-                    Button::image(image)
-                } else {
-                    Button::image_and_text(image, label)
-                }
-            } else if compact {
-                Button::new(
-                    RichText::new(item.name.chars().next().unwrap_or('?').to_string()).color(fg),
-                )
-            } else {
-                Button::new(label)
-            };
             let kind = match item.kind {
                 Kind::Program => "Programa",
                 Kind::Bat => "Script .bat / .cmd",
             };
-            let response = ui
-                .add(
-                    button
-                        .min_size(vec2(32., 32.))
-                        .sense(Sense::click_and_drag()),
-                )
+            let response = theme
+                .item_button(ui, &item.name, icon.as_ref(), font_size, compact)
                 .on_hover_text(format!("{} · {kind}\n{}", item.name, item.path));
             if response.clicked() {
                 clicks.launch = Some(n);
@@ -317,8 +303,12 @@ impl Bar {
             }
             if self.drag.is_some() && response.contains_pointer() {
                 clicks.drop_target = Some(n);
-                ui.painter()
-                    .rect_stroke(response.rect, 4., (2., accent), egui::StrokeKind::Inside);
+                ui.painter().rect_stroke(
+                    response.rect,
+                    4.,
+                    (2., theme.accent),
+                    egui::StrokeKind::Inside,
+                );
             }
         }
     }
@@ -376,10 +366,6 @@ impl Bar {
         ctx.request_repaint();
     }
 
-    fn accent(&self) -> Color32 {
-        Color32::from_hex(&self.config.appearance.accent_hex).unwrap_or(Color32::LIGHT_BLUE)
-    }
-
     /// Saves the geometry once Windows reports the end of a move or resize.
     fn save_geometry(&mut self, ctx: &Context) {
         let Some((r, monitor)) = native::geometry(self.hwnd) else {
@@ -400,59 +386,48 @@ impl Bar {
     }
 
     fn background(&self, ui: &egui::Ui, rect: Rect) {
-        let a = &self.config.appearance;
-        let bg = Color32::from_hex(&a.background_hex).unwrap_or(Color32::BLACK);
-        let accent = self.accent();
-        ui.painter()
-            .rect_filled(rect, 0., bg.gamma_multiply(a.opacity.clamp(0.15, 1.)));
-        if self.config.position.locked {
-            return;
-        }
-        ui.painter().rect_stroke(
+        let theme = Theme::new(&self.config.appearance);
+        let opacity = self.config.appearance.opacity.clamp(0.15, 1.);
+        ui.painter().rect(
             rect,
-            3.,
-            (1., accent.gamma_multiply(0.55)),
+            12.,
+            theme.bg.gamma_multiply(opacity),
+            (1., theme.border),
             egui::StrokeKind::Inside,
         );
-        for d in [5., 9., 13.] {
-            let end = rect.max - vec2(3., 3.);
-            ui.painter()
-                .line_segment([end - vec2(d, 0.), end - vec2(0., d)], (1., accent));
-        }
     }
 
-    fn start_button(&self, ui: &mut egui::Ui, vertical: bool) -> bool {
-        let text = if vertical { "" } else { "Inicio" };
-        let start = ui
-            .add(
-                Button::new(RichText::new(text).strong().color(Color32::BLACK))
-                    .fill(self.accent())
-                    .min_size(vec2(if vertical { 32. } else { 66. }, 32.)),
-            )
-            .on_hover_text("Inicio · Configuración y posición");
-        if vertical {
-            for y in [-5., 0., 5.] {
-                let c = start.rect.center() + vec2(0., y);
-                ui.painter()
-                    .line_segment([c - vec2(8., 0.), c + vec2(8., 0.)], (2., Color32::BLACK));
-            }
-        }
+    fn start_button(ui: &mut egui::Ui) -> bool {
+        let logo = theme::logo(ui.ctx());
+        let size = vec2(theme::BUTTON, theme::BUTTON);
+        let (rect, start) = ui.allocate_exact_size(size, Sense::click());
+        let side = if start.hovered() || start.has_focus() {
+            34.
+        } else {
+            30.
+        };
+        logo.paint_at(ui, Rect::from_center_size(rect.center(), vec2(side, side)));
+        start.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Inicio"));
+        let start = start.on_hover_text("Inicio · Configuración y posición");
         start.clicked() || start.secondary_clicked()
     }
 
-    fn grip(&self, ui: &mut egui::Ui) {
-        let grip = ui
-            .add(
-                Button::new("")
-                    .sense(Sense::drag())
-                    .min_size(vec2(24., 32.)),
-            )
+    /// Six dots to move the bar.
+    fn grip(ui: &mut egui::Ui, theme: &Theme, vertical: bool) {
+        let turn = |x: f32, y: f32| if vertical { vec2(y, x) } else { vec2(x, y) };
+        let (rect, grip) = ui.allocate_exact_size(turn(16., theme::BUTTON), Sense::drag());
+        let grip = grip
             .on_hover_cursor(egui::CursorIcon::Grab)
             .on_hover_text("Arrastra para mover");
-        for x in [-3., 3.] {
-            for y in [-6., 0., 6.] {
+        let color = if grip.hovered() {
+            theme.accent
+        } else {
+            theme.muted
+        };
+        for x in [-2.5, 2.5] {
+            for y in [-5., 0., 5.] {
                 ui.painter()
-                    .circle_filled(grip.rect.center() + vec2(x, y), 1.6, self.accent());
+                    .circle_filled(rect.center() + turn(x, y), 1.4, color);
             }
         }
         if grip.drag_started() {
@@ -460,8 +435,19 @@ impl Bar {
         }
     }
 
-    /// Shows the notice next to the items. Clicking it dismisses it.
-    fn notice(&mut self, ui: &mut egui::Ui, vertical: bool) {
+    fn divider(ui: &mut egui::Ui, theme: &Theme, vertical: bool) {
+        let turn = |x: f32, y: f32| if vertical { vec2(y, x) } else { vec2(x, y) };
+        let (rect, _) = ui.allocate_exact_size(turn(5., 24.), Sense::hover());
+        let half = turn(0., 12.);
+        ui.painter().line_segment(
+            [rect.center() - half, rect.center() + half],
+            (1., theme.border),
+        );
+    }
+
+    /// Shows the notice without hiding the items. The horizontal bar calls this
+    /// from right to left, so the close button comes first.
+    fn notice(&mut self, ui: &mut egui::Ui, theme: &Theme, vertical: bool) {
         let Some((msg, until)) = &self.notice else {
             return;
         };
@@ -470,50 +456,68 @@ impl Bar {
             return;
         }
         let width = ui.available_width();
-        let compact = vertical || width < 300.;
-        let text = RichText::new(if compact { "!" } else { msg }).color(Color32::LIGHT_RED);
-        let clicked = ui
-            .scope(|ui| {
-                if !compact {
-                    ui.set_max_width(width * 0.4);
-                }
-                ui.add(
-                    egui::Label::new(text.strong())
-                        .truncate()
-                        .sense(Sense::click()),
-                )
-                .on_hover_text(msg)
-                .clicked()
-            })
-            .inner;
-        if clicked {
+        let dismissed = if vertical || width < 300. {
+            let mark = RichText::new("!").color(theme.danger).size(16.);
+            let button = Button::new(mark)
+                .fill(theme.danger_fill())
+                .min_size(vec2(28., 28.));
+            ui.add(button).on_hover_text(msg).clicked()
+        } else {
+            egui::Frame::new()
+                .fill(theme.danger_fill())
+                .corner_radius(theme::RADIUS)
+                .inner_margin(egui::Margin {
+                    left: 10,
+                    right: 4,
+                    top: 4,
+                    bottom: 4,
+                })
+                .show(ui, |ui| {
+                    ui.set_max_width(width * 0.45);
+                    let close = theme.close_button(ui, "Cerrar aviso").clicked();
+                    ui.add(egui::Label::new(RichText::new(msg).color(theme.fg)).truncate())
+                        .on_hover_text(msg);
+                    close
+                })
+                .inner
+        };
+        if dismissed {
             self.notice = None;
         }
     }
 
     fn controls(&mut self, ui: &mut egui::Ui, rect: Rect, vertical: bool, clicks: &mut Clicks) {
-        clicks.menu = self.start_button(ui, vertical);
+        let theme = Theme::new(&self.config.appearance);
+        clicks.menu = Self::start_button(ui);
         if !self.config.position.locked {
-            self.grip(ui);
+            Self::grip(ui, &theme, vertical);
         }
-        self.notice(ui, vertical);
+        Self::divider(ui, &theme, vertical);
         if vertical {
+            self.notice(ui, &theme, true);
             // The surrounding layout is a column: one item per row at any width.
             self.item_buttons(ui, true, clicks);
-        } else if rect.height() >= 84. {
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    ui.horizontal_wrapped(|ui| self.item_buttons(ui, false, clicks));
-                });
-        } else {
-            let layout = *ui.layout();
-            egui::ScrollArea::horizontal().show(ui, |ui| {
-                ui.with_layout(layout, |ui| {
-                    self.item_buttons(ui, rect.width() < 580., clicks)
-                });
-            });
+            return;
         }
+        let layout = *ui.layout();
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            self.notice(ui, &theme, false);
+            ui.with_layout(layout, |ui| {
+                if rect.height() >= 84. {
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| self.item_buttons(ui, false, clicks));
+                        });
+                } else {
+                    egui::ScrollArea::horizontal().show(ui, |ui| {
+                        ui.with_layout(layout, |ui| {
+                            self.item_buttons(ui, rect.width() < 580., clicks)
+                        });
+                    });
+                }
+            });
+        });
     }
 
     fn contents(&mut self, ui: &mut egui::Ui, rect: Rect) -> Clicks {
@@ -524,8 +528,10 @@ impl Bar {
             egui::Layout::left_to_right(egui::Align::Center)
         };
         let mut clicks = Clicks::default();
+        // Centers one row of buttons in the usual height of 52 points.
+        let margin = vec2(8., ((rect.height() - theme::BUTTON) / 2.).clamp(4., 8.));
         let builder = egui::UiBuilder::new()
-            .max_rect(rect.shrink(7.))
+            .max_rect(rect.shrink2(margin))
             .layout(layout);
         ui.scope_builder(builder, |ui| {
             if self.editor.is_some() {

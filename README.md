@@ -48,7 +48,7 @@ El código de salida es 0 si todo salió bien. Un valor distinto de 0 indica que
 ## Uso de la barra
 
 - **Mover** — Arrastra los seis puntos junto a Inicio o un espacio vacío de la barra.
-- **Redimensionar** — Arrastra cualquier borde o esquina. Si reduces el ancho, Inicio se convierte en un botón de tres líneas. Con más altura, los accesos se distribuyen en filas. Usa la rueda si no caben todos.
+- **Redimensionar** — Arrastra cualquier borde o esquina. El logotipo de SOBar es el botón Inicio. Con más altura, los accesos se distribuyen en filas. Usa la rueda si no caben todos.
 - **Horizontal o vertical** — Inicio → Cambiar a barra vertical intercambia el ancho y el alto y coloca los accesos en columna. La misma opción permite volver a horizontal. También ocurre al redimensionar la barra a menos de 160 puntos de ancho.
 - **Guardar y bloquear** — Windows comunica el final del movimiento o cambio de tamaño y la barra guarda los valores en config.json. Desde Inicio puedes bloquear o desbloquear ambos ajustes y restablecer el tamaño y la posición iniciales.
 - **Añadir** — Usa Inicio → Añadir acceso → Examinar. Selecciona un programa o script, revisa el nombre y pulsa Guardar cambios. También puedes soltar archivos .exe, .bat o .cmd directamente desde el Explorador sobre la barra. Se agregan sin ejecutarse. Si sueltas varios, se añaden los admitidos y un aviso indica los demás.
@@ -56,9 +56,9 @@ El código de salida es 0 si todo salió bien. Un valor distinto de 0 indica que
 - **Administrar** — Haz clic derecho sobre un acceso o abre Inicio → Configuración. Marca o desmarca la casilla para mostrar u ocultar cada acceso. Escribe un argumento por campo, sin añadir comillas para los espacios. Eliminar solo quita el acceso de la lista. Confirma y guarda los cambios. Cancelar descarta la edición.
 - **Icono** — Cada programa muestra su propio icono y cada script una imagen de consola. Para cambiarlo, usa Configuración → Elegir imagen y selecciona un archivo .png o .ico. Al guardar, SOBar crea una copia en la carpeta `icons`, junto a `config.json`, así que puedes mover o borrar el original. Usar el predeterminado restablece el icono. Si copias tu configuración a otro equipo, lleva también esa carpeta.
 - **Ordenar** — Arrastra un acceso sobre otro o usa Subir y Bajar en Configuración. Los cambios directos sobre la barra se guardan automáticamente.
-- **Bandeja** — Inicio → Ocultar en bandeja mantiene el programa activo. Un clic en el icono lo restaura. El clic derecho permite mostrar, ocultar o salir. En una barra vertical el botón de tres líneas abre Inicio.
+- **Bandeja** — Inicio → Ocultar en bandeja mantiene el programa activo. Un clic en el icono lo restaura. El clic derecho permite mostrar, ocultar o salir.
 - **Iniciar con Windows** — Inicio → Iniciar con Windows abre la barra al entrar en tu sesión. Está desactivado por defecto y se guarda en la clave `Run` de tu usuario. Si mueves el ejecutable, actívalo de nuevo.
-- **Apariencia** — En Configuración → Apariencia puedes cambiar los colores, la opacidad y el tamaño de letra.
+- **Apariencia** — En Configuración → Apariencia eliges uno de los ocho temas (Noche, SOBar, Grafito, Bosque, Ciruela, Cielo, Menta y Contraste) o tus propios colores, además de la opacidad y el tamaño de letra. La ventana muestra el resultado antes de guardar.
 - **Una sola barra** — Si abres SOBar cuando ya está en marcha, se muestra la barra existente.
 - **Recargar** — Para editar el archivo manualmente usa Inicio → Abrir config.json y después Recargar config.json. Si el archivo es inválido, la barra conserva la configuración que estaba usando. El guardado usa un archivo temporal y comprueba si los valores del archivo han cambiado desde la última carga.
 
@@ -148,6 +148,7 @@ Si faltan las herramientas de análisis, ejecuta `rustup component add rustfmt c
 | `src/default.json` | Plantilla incorporada al compilar. Sus cambios solo afectan a configuraciones nuevas. |
 | `config.json`, `icons/` | Configuración e iconos locales excluidos por `.gitignore`. |
 | `src/ui.rs`, `src/launcher.rs` | Interfaz de la barra y ejecución de procesos. |
+| `src/theme.rs` | Temas, colores derivados y botones comunes. |
 | `src/icon.rs`, `assets/console.png` | Carga de iconos e imagen predeterminada de los scripts. |
 | src/editor.rs, src/native.rs | Edición visual, menús, iconos, monitores, inicio con Windows y bandeja. |
 | `.github/workflows/ci.yml` | Formato, análisis y pruebas en cada cambio de `main` y cada pull request. |

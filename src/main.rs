@@ -3,6 +3,7 @@ mod config;
 mod icon;
 mod launcher;
 mod native;
+mod theme;
 mod ui;
 
 use std::process::ExitCode;
