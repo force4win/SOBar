@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod config;
+mod icon;
 mod launcher;
 mod native;
 mod ui;
@@ -7,10 +8,16 @@ mod ui;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    let config = match config::Config::load_or_create_default("config.json") {
+    if !native::claim_instance() {
+        return ExitCode::SUCCESS;
+    }
+    let config = match config::Config::load_or_create_default(config::path()) {
         Ok(config) => config,
         Err(error) => {
-            native::error(&format!("Error al cargar o crear config.json: {error}"));
+            native::error(&format!(
+                "Error al cargar o crear {}: {error}",
+                config::path().display()
+            ));
             return ExitCode::FAILURE;
         }
     };

@@ -2,8 +2,35 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::{self, Write},
-    path::Path,
+    path::{Path, PathBuf},
+    sync::OnceLock,
 };
+
+/// Absolute path of the configuration, resolved once per process.
+pub fn path() -> &'static Path {
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        let mut args = std::env::args_os().skip_while(|arg| arg != "--config");
+        resolve_path(
+            args.nth(1).map(PathBuf::from),
+            std::env::current_dir().unwrap_or_default(),
+            std::env::current_exe().ok(),
+        )
+    })
+}
+
+/// `--config` wins, then an existing file in the working directory, then the
+/// folder of the executable.
+fn resolve_path(explicit: Option<PathBuf>, cwd: PathBuf, exe: Option<PathBuf>) -> PathBuf {
+    if let Some(path) = explicit {
+        return cwd.join(path);
+    }
+    let local = cwd.join("config.json");
+    match exe {
+        Some(exe) if !local.is_file() => exe.with_file_name("config.json"),
+        _ => local,
+    }
+}
 
 fn default_width() -> u32 {
     360
@@ -20,6 +47,9 @@ pub struct Position {
     pub mode: Mode,
     pub x: i32,
     pub y: i32,
+    /// Windows device name. Disambiguates monitors with different scaling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monitor: Option<String>,
     #[serde(default = "default_width")]
     pub width: u32,
     #[serde(alias = "thickness")]
@@ -53,17 +83,40 @@ pub struct LauncherItem {
     pub name: String,
     pub kind: Kind,
     pub path: String,
+    /// Image or program whose icon is shown instead of the default one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     pub args: Vec<String>,
     pub working_dir: Option<String>,
     pub show_console: bool,
     pub enabled: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Copy)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash, Copy)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Program,
     Bat,
+}
+
+/// Narrower bars stack their items in a column.
+pub const VERTICAL_BELOW: u32 = 160;
+
+impl Position {
+    pub fn is_vertical(&self) -> bool {
+        self.width < VERTICAL_BELOW
+    }
+
+    /// Swaps width and height, adjusting the width so the layout always changes.
+    pub fn rotate(&mut self) {
+        let vertical = self.is_vertical();
+        std::mem::swap(&mut self.width, &mut self.height);
+        self.width = if vertical {
+            self.width.max(VERTICAL_BELOW)
+        } else {
+            self.width.clamp(52, VERTICAL_BELOW - 1)
+        };
+    }
 }
 
 impl Config {
@@ -145,6 +198,7 @@ impl Config {
             name: String::new(),
             kind: Kind::Program,
             path: String::new(),
+            icon: None,
             args: vec![],
             working_dir: None,
             enabled: true,
@@ -211,6 +265,41 @@ mod tests {
         );
         assert_eq!(fs::read_to_string(&path)?, "{");
         fs::remove_file(path)
+    }
+
+    #[test]
+    fn path_prefers_argument_then_working_directory_then_executable() -> io::Result<()> {
+        let cwd = std::env::temp_dir().join(format!("sobar-path-{}", std::process::id()));
+        fs::create_dir(&cwd)?;
+        let exe = Some(PathBuf::from(r"C:\Apps\SOBar.exe"));
+        let resolve = |arg| resolve_path(arg, cwd.clone(), exe.clone());
+        assert_eq!(resolve(None), Path::new(r"C:\Apps\config.json"));
+        fs::write(cwd.join("config.json"), "{}")?;
+        assert_eq!(resolve(None), cwd.join("config.json"));
+        assert_eq!(resolve(Some("otro.json".into())), cwd.join("otro.json"));
+        let absolute = PathBuf::from(r"D:\datos\config.json");
+        assert_eq!(resolve(Some(absolute.clone())), absolute);
+        fs::remove_dir_all(cwd)
+    }
+
+    #[test]
+    fn rotate_always_changes_the_layout() {
+        let mut p = Config::parse(include_str!("default.json"))
+            .unwrap()
+            .position;
+        for (from, to) in [
+            ((360, 52), (52, 360)),
+            ((52, 360), (360, 52)),
+            ((640, 300), (159, 640)),
+            ((100, 90), (160, 100)),
+            ((200, 48), (52, 200)),
+        ] {
+            (p.width, p.height) = from;
+            let before = p.is_vertical();
+            p.rotate();
+            assert_eq!((p.width, p.height), to);
+            assert_ne!(p.is_vertical(), before);
+        }
     }
 
     #[test]

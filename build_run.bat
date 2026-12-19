@@ -24,7 +24,7 @@ if errorlevel 1 (
     goto :restore
 )
 echo Compilando y ejecutando SOBar...
-cargo.exe run --locked %profile%
+cargo.exe run --locked %profile% -- --config "%CD%\config.json"
 set "result=%errorlevel%"
 :restore
 popd

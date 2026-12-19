@@ -1,20 +1,116 @@
 use crate::{
-    config::{Config, Kind},
-    native,
+    config::{Appearance, Config, Kind, LauncherItem},
+    icon, native,
 };
-use eframe::egui::{self, Button, Color32, ScrollArea, TextEdit, ViewportBuilder, ViewportId};
+use eframe::egui::{
+    self, Button, Color32, ScrollArea, Slider, SliderClamping, TextEdit, ViewportBuilder,
+    ViewportId,
+};
 
 pub struct Editor {
     pub draft: Config,
     selected: usize,
     pub error: String,
     pub deleting: bool,
+    preview: Option<Preview>,
+}
+
+/// Icon of the selected item, reloaded only when its settings change.
+struct Preview {
+    key: icon::Key,
+    texture: Option<egui::TextureHandle>,
+    error: Option<String>,
+}
+
+impl Preview {
+    fn new(ctx: &egui::Context, key: icon::Key) -> Self {
+        let (image, error) = match key.custom() {
+            Some(Ok(image)) => (Some(image), None),
+            Some(Err(e)) => (key.default_icon(), Some(e)),
+            None => (key.default_icon(), None),
+        };
+        Self {
+            texture: image.map(|i| ctx.load_texture("preview", i, Default::default())),
+            key,
+            error,
+        }
+    }
+}
+
+fn icon_fields(ui: &mut egui::Ui, item: &mut LauncherItem, preview: &mut Option<Preview>) {
+    ui.horizontal(|ui| {
+        ui.label("Icono (opcional)");
+        if ui.button("Elegir imagen…").clicked()
+            && let Some(path) = native::browse("Imágenes PNG e ICO", "*.png;*.ico")
+        {
+            item.icon = Some(path.to_string_lossy().into_owned());
+        }
+        if item.icon.is_some() && ui.button("Usar el predeterminado").clicked() {
+            item.icon = None;
+        }
+        let key = icon::Key::new(item);
+        if preview.as_ref().is_none_or(|p| p.key != key) {
+            *preview = Some(Preview::new(ui.ctx(), key));
+        }
+        if let Some(texture) = preview.as_ref().and_then(|p| p.texture.as_ref()) {
+            ui.image((texture.id(), egui::vec2(22., 22.)));
+        }
+    });
+    let hint = match item.kind {
+        Kind::Program => "Icono del programa",
+        Kind::Bat => "Imagen de consola",
+    };
+    let mut path = item.icon.clone().unwrap_or_default();
+    if ui
+        .add(
+            TextEdit::singleline(&mut path)
+                .hint_text(hint)
+                .desired_width(f32::INFINITY),
+        )
+        .changed()
+    {
+        item.icon = (!path.is_empty()).then_some(path);
+    }
+    if let Some(e) = preview.as_ref().and_then(|p| p.error.as_ref()) {
+        ui.colored_label(
+            Color32::LIGHT_RED,
+            format!("{e}. Se usará el icono predeterminado."),
+        );
+    }
 }
 #[derive(PartialEq)]
 pub enum Action {
     Open,
     Save,
     Cancel,
+}
+
+fn color_field(ui: &mut egui::Ui, label: &str, hex: &mut String, fallback: Color32) {
+    let color = Color32::from_hex(hex).unwrap_or(fallback);
+    let mut rgb = [color.r(), color.g(), color.b()];
+    if ui.color_edit_button_srgb(&mut rgb).changed() {
+        *hex = format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2]);
+    }
+    ui.label(label);
+}
+
+fn appearance_fields(ui: &mut egui::Ui, a: &mut Appearance) {
+    ui.horizontal_wrapped(|ui| {
+        color_field(ui, "Fondo", &mut a.background_hex, Color32::BLACK);
+        color_field(ui, "Texto", &mut a.text_hex, Color32::WHITE);
+        color_field(ui, "Acento", &mut a.accent_hex, Color32::LIGHT_BLUE);
+    });
+    // The ranges match the limits that the bar applies when drawing.
+    ui.add(
+        Slider::new(&mut a.opacity, 0.15..=1.)
+            .clamping(SliderClamping::Edits)
+            .text("Opacidad"),
+    );
+    ui.add(
+        Slider::new(&mut a.font_size, 10. ..=20.)
+            .clamping(SliderClamping::Edits)
+            .text("Tamaño de letra"),
+    );
 }
 
 impl Editor {
@@ -24,6 +120,7 @@ impl Editor {
             selected,
             error: String::new(),
             deleting: false,
+            preview: None,
         }
     }
 
@@ -73,6 +170,9 @@ impl Editor {
                     if !self.error.is_empty() {
                         ui.colored_label(Color32::LIGHT_RED, &self.error);
                     }
+                    ui.collapsing("Apariencia", |ui| {
+                        appearance_fields(ui, &mut self.draft.appearance);
+                    });
                     ui.separator();
                     ScrollArea::vertical()
                         .id_salt("items")
@@ -135,7 +235,8 @@ impl Editor {
                         ui.horizontal(|ui| {
                             ui.label("Ruta");
                             if ui.button("Examinar…").clicked()
-                                && let Some(path) = native::browse()
+                                && let Some(path) =
+                                    native::browse("Programas y scripts", "*.exe;*.bat;*.cmd")
                                 && let Err(e) = item.set_file(&path)
                             {
                                 self.error = e;
@@ -147,6 +248,7 @@ impl Editor {
                             ui.selectable_value(&mut item.kind, Kind::Bat, "Script .bat / .cmd");
                             ui.checkbox(&mut item.show_console, "Mostrar consola");
                         });
+                        icon_fields(ui, item, &mut self.preview);
                         ui.label("Directorio de trabajo (opcional)");
                         let mut dir = item.working_dir.clone().unwrap_or_default();
                         if ui
@@ -174,5 +276,34 @@ impl Editor {
                 });
         });
         action
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn showing_appearance_does_not_change_the_draft() {
+        let config: Config = serde_json::from_str(include_str!("default.json")).unwrap();
+        let mut appearance = config.appearance.clone();
+        // Out of range and invalid values are kept until the user edits them.
+        appearance.font_size = 30.;
+        appearance.text_hex = "rojo".into();
+        let before = appearance.clone();
+        let mut texts = Vec::new();
+        let mut output = egui::Context::default().run_ui(Default::default(), |ui| {
+            appearance_fields(ui, &mut appearance);
+        });
+        output.textures_delta.clear();
+        for s in &output.shapes {
+            if let egui::Shape::Text(t) = &s.shape {
+                texts.push(t.galley.text().to_owned());
+            }
+        }
+        assert_eq!(appearance, before);
+        for label in ["Fondo", "Texto", "Acento", "Opacidad", "Tamaño de letra"] {
+            assert!(texts.iter().any(|t| t == label), "{label}: {texts:?}");
+        }
     }
 }

@@ -6,6 +6,7 @@
 # Preferencias locales y guardados temporales. Se conserva src/default.json.
 /config.json
 /config.*.tmp
+/icons/
 
 # Registros y residuos de Windows
 *.log
