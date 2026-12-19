@@ -387,14 +387,10 @@ impl Bar {
 
     fn background(&self, ui: &egui::Ui, rect: Rect) {
         let theme = Theme::new(&self.config.appearance);
-        let opacity = self.config.appearance.opacity.clamp(0.15, 1.);
-        ui.painter().rect(
-            rect,
-            12.,
-            theme.bg.gamma_multiply(opacity),
-            (1., theme.border),
-            egui::StrokeKind::Inside,
-        );
+        let opacity = self.config.appearance.opacity;
+        let border = egui::Stroke::new(1., theme.border);
+        ui.painter()
+            .add(theme.panel(rect, theme::BAR_RADIUS, opacity, border));
     }
 
     fn start_button(ui: &mut egui::Ui) -> bool {

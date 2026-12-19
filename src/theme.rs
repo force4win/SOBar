@@ -1,9 +1,13 @@
 use crate::{config::Appearance, native};
+use eframe::egui::epaint::RectShape;
 use eframe::egui::{
-    self, Button, Color32, ColorImage, Pos2, Response, RichText, Role, Sense, Stroke,
-    TextureHandle, Ui, WidgetInfo, pos2, vec2,
+    self, Button, Color32, ColorImage, Mesh, Pos2, Rect, Response, RichText, Role, Sense, Shape,
+    Stroke, StrokeKind, TextureHandle, Ui, WidgetInfo, pos2, vec2,
 };
+use std::f32::consts::PI;
 
+/// Corners of the bar.
+pub const BAR_RADIUS: f32 = 12.;
 pub const RADIUS: u8 = 8;
 const ICON: f32 = 22.;
 /// Height of the buttons on the bar, and width of the ones without text.
@@ -15,6 +19,7 @@ pub struct Preset {
     background: &'static str,
     text: &'static str,
     accent: &'static str,
+    glossy: bool,
 }
 
 const fn preset(
@@ -28,10 +33,11 @@ const fn preset(
         background,
         text,
         accent,
+        glossy: false,
     }
 }
 
-pub const PRESETS: [Preset; 8] = [
+pub const PRESETS: [Preset; 9] = [
     preset("Noche", "#1E1E2E", "#CDD6F4", "#89B4FA"),
     preset("SOBar", "#0B1437", "#E3ECFF", "#00E5FF"),
     preset("Grafito", "#1D1D1F", "#E8E8EA", "#FF9F45"),
@@ -40,6 +46,10 @@ pub const PRESETS: [Preset; 8] = [
     preset("Cielo", "#F3F6FB", "#1F2A3D", "#1F5FD0"),
     preset("Menta", "#E6F4EE", "#17352B", "#0B7A5A"),
     preset("Contraste", "#000000", "#FFFFFF", "#FFD400"),
+    Preset {
+        glossy: true,
+        ..preset("Frutiger Aero", "#B5E3FA", "#06293F", "#1F7F12")
+    },
 ];
 
 impl Preset {
@@ -47,6 +57,7 @@ impl Preset {
         self.background.eq_ignore_ascii_case(&a.background_hex)
             && self.text.eq_ignore_ascii_case(&a.text_hex)
             && self.accent.eq_ignore_ascii_case(&a.accent_hex)
+            && self.glossy == a.glossy
     }
 
     /// Keeps the opacity and the font size chosen by the user.
@@ -54,12 +65,14 @@ impl Preset {
         a.background_hex = self.background.into();
         a.text_hex = self.text.into();
         a.accent_hex = self.accent.into();
+        a.glossy = self.glossy;
     }
 }
 
 #[derive(Clone, Copy)]
 pub struct Theme {
     dark: bool,
+    glossy: bool,
     pub bg: Color32,
     pub fg: Color32,
     pub accent: Color32,
@@ -124,6 +137,7 @@ impl Theme {
         );
         Self {
             dark,
+            glossy: a.glossy,
             bg,
             fg,
             accent,
@@ -177,6 +191,75 @@ impl Theme {
             w.expansion = 0.;
         }
         style.visuals = v;
+    }
+
+    /// Background colors from one side to the other, as (position, color). The
+    /// shine ends sharply at the middle, like a reflection on glass, and the
+    /// far side takes a glow of the accent color.
+    fn gloss(&self) -> [(f32, Color32); 4] {
+        let white = |t| mix(self.bg, Color32::WHITE, t);
+        let (edge, middle, glow) = if self.dark {
+            (0.24, 0.1, 0.15)
+        } else {
+            (0.9, 0.45, 0.22)
+        };
+        [
+            (0., white(edge)),
+            (0.48, white(middle)),
+            (0.52, self.bg),
+            (1., mix(self.bg, self.accent, glow)),
+        ]
+    }
+
+    /// Background of the bar, of its preview and of the theme cards.
+    pub fn panel(&self, rect: Rect, radius: f32, opacity: f32, stroke: Stroke) -> Shape {
+        let opacity = opacity.clamp(0.15, 1.);
+        if !self.glossy {
+            let fill = self.bg.gamma_multiply(opacity);
+            return RectShape::new(rect, radius, fill, stroke, StrokeKind::Inside).into();
+        }
+        // The shine runs along the long side.
+        let vertical = rect.height() > rect.width();
+        let (length, depth) = if vertical {
+            (rect.height(), rect.width())
+        } else {
+            (rect.width(), rect.height())
+        };
+        let radius = radius.min(depth / 2.).min(length / 2.);
+        let stops = self.gloss();
+        let mut cuts: Vec<f32> = stops.iter().map(|(t, _)| t * depth).collect();
+        for n in 0..=8 {
+            let corner = radius * (1. - (n as f32 * PI / 16.).cos());
+            cuts.extend([corner, depth - corner]);
+        }
+        cuts.sort_by(f32::total_cmp);
+
+        let mut mesh = Mesh::default();
+        for (n, cut) in cuts.iter().enumerate() {
+            let t = cut / depth;
+            let next = stops.iter().position(|s| s.0 >= t).unwrap_or(3).max(1);
+            let ((from, a), (to, b)) = (stops[next - 1], stops[next]);
+            let color = mix(a, b, ((t - from) / (to - from)).clamp(0., 1.));
+            // How much the rounded corners shorten this line.
+            let inside = (radius - cut.min(depth - cut)).max(0.);
+            let inset = radius - (radius * radius - inside * inside).max(0.).sqrt();
+            for along in [inset, length - inset] {
+                let offset = if vertical {
+                    vec2(*cut, along)
+                } else {
+                    vec2(along, *cut)
+                };
+                mesh.colored_vertex(rect.min + offset, color.gamma_multiply(opacity));
+            }
+            if n > 0 {
+                let i = 2 * n as u32;
+                mesh.add_triangle(i - 2, i - 1, i);
+                mesh.add_triangle(i - 1, i, i + 1);
+            }
+        }
+        // The border also smooths the corners of the mesh.
+        let border = RectShape::stroke(rect, radius, stroke, StrokeKind::Inside);
+        Shape::Vec(vec![mesh.into(), border.into()])
     }
 
     /// Background of a notice on the bar.
@@ -333,6 +416,9 @@ mod tests {
                 ("on accent", t.on_accent, t.accent, 4.5),
                 ("danger", t.danger, t.side, 4.5),
                 ("notice", t.fg, t.danger_fill(), 4.5),
+                ("shine", t.fg, t.gloss()[0].1, 4.5),
+                ("shine middle", t.fg, t.gloss()[1].1, 4.5),
+                ("shine glow", t.fg, t.gloss()[3].1, 4.5),
             ] {
                 let ratio = contrast(over, under);
                 assert!(ratio >= minimum, "{} {what}: {ratio}", preset.name);
@@ -341,7 +427,26 @@ mod tests {
     }
 
     #[test]
-    fn applying_a_theme_only_changes_the_colors() {
+    fn glass_fills_the_bar_without_leaving_it() {
+        let mut a = appearance();
+        PRESETS[8].apply(&mut a);
+        let theme = Theme::new(&a);
+        for size in [vec2(640., 52.), vec2(52., 400.), vec2(30., 30.)] {
+            let rect = Rect::from_min_size(pos2(10., 20.), size);
+            let Shape::Vec(shapes) = theme.panel(rect, 12., 1., Stroke::NONE) else {
+                panic!("no glass");
+            };
+            let Shape::Mesh(mesh) = &shapes[0] else {
+                panic!("no mesh");
+            };
+            assert!(mesh.is_valid());
+            assert_eq!(mesh.calc_bounds(), rect);
+            assert!(mesh.vertices.iter().all(|v| v.color.a() == 255));
+        }
+    }
+
+    #[test]
+    fn applying_a_theme_only_changes_the_look() {
         let mut a = appearance();
         assert!(PRESETS[0].is_active(&a), "the default colors are a theme");
         a.opacity = 0.5;

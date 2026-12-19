@@ -99,7 +99,12 @@ fn color_field(ui: &mut Ui, label: &str, hex: &mut String, fallback: Color32) {
 fn theme_cards(ui: &mut Ui, a: &mut Appearance) {
     const GAP: f32 = 10.;
     let available = ui.available_width();
-    let columns = ((available + GAP) / (130. + GAP)).floor().clamp(1., 4.);
+    // Nine themes: 5 + 4 in the usual size, or three rows of 3.
+    let columns = match (available + GAP) / (130. + GAP) {
+        5.0.. => 5.,
+        3.0.. => 3.,
+        _ => 2.,
+    };
     let width = ((available - GAP * (columns - 1.)) / columns).floor();
     for presets in PRESETS.chunks(columns as usize) {
         ui.horizontal(|ui| {
@@ -114,12 +119,16 @@ fn theme_cards(ui: &mut Ui, a: &mut Appearance) {
                 } else {
                     Stroke::new(1., card.border)
                 };
+                let background = ui.painter().add(egui::Shape::Noop);
                 let response = ui.add(
                     Button::new(RichText::new(preset.name).color(card.fg).size(15.))
-                        .fill(card.bg)
-                        .stroke(stroke)
+                        .fill(Color32::TRANSPARENT)
+                        .stroke(Stroke::NONE)
                         .min_size(vec2(width, 56.)),
                 );
+                let radius = f32::from(theme::RADIUS);
+                ui.painter()
+                    .set(background, card.panel(response.rect, radius, 1., stroke));
                 let line = response.rect.center_bottom() - vec2(0., 12.);
                 ui.painter().line_segment(
                     [line - vec2(16., 0.), line + vec2(16., 0.)],
@@ -150,6 +159,7 @@ fn appearance_fields(ui: &mut Ui, a: &mut Appearance) {
         color_field(ui, "Fondo", &mut a.background_hex, Color32::BLACK);
         color_field(ui, "Texto", &mut a.text_hex, Color32::WHITE);
         color_field(ui, "Acento", &mut a.accent_hex, Color32::LIGHT_BLUE);
+        ui.checkbox(&mut a.glossy, "Brillo de cristal");
         let ui = &mut columns[1];
         ui.spacing_mut().slider_width = (ui.available_width() - 80.).max(60.);
         // The ranges match the limits that the bar applies when drawing.
@@ -538,11 +548,9 @@ impl Editor {
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
                 ScrollArea::horizontal().id_salt("preview").show(ui, |ui| {
-                    Frame::new()
-                        .fill(theme.bg.gamma_multiply(a.opacity.clamp(0.15, 1.)))
-                        .stroke(Stroke::new(1., theme.border))
-                        .corner_radius(12)
-                        .inner_margin(Margin::symmetric(8, 7))
+                    let background = ui.painter().add(egui::Shape::Noop);
+                    let bar = Frame::new()
+                        .inner_margin(Margin::symmetric(8, 8))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 4.;
@@ -557,6 +565,12 @@ impl Editor {
                                 }
                             });
                         });
+                    let border = Stroke::new(1., theme.border);
+                    let rect = bar.response.rect;
+                    ui.painter().set(
+                        background,
+                        theme.panel(rect, theme::BAR_RADIUS, a.opacity, border),
+                    );
                 });
             });
     }

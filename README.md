@@ -58,7 +58,7 @@ El código de salida es 0 si todo salió bien. Un valor distinto de 0 indica que
 - **Ordenar** — Arrastra un acceso sobre otro o usa Subir y Bajar en Configuración. Los cambios directos sobre la barra se guardan automáticamente.
 - **Bandeja** — Inicio → Ocultar en bandeja mantiene el programa activo. Un clic en el icono lo restaura. El clic derecho permite mostrar, ocultar o salir.
 - **Iniciar con Windows** — Inicio → Iniciar con Windows abre la barra al entrar en tu sesión. Está desactivado por defecto y se guarda en la clave `Run` de tu usuario. Si mueves el ejecutable, actívalo de nuevo.
-- **Apariencia** — En Configuración → Apariencia eliges uno de los ocho temas (Noche, SOBar, Grafito, Bosque, Ciruela, Cielo, Menta y Contraste) o tus propios colores, además de la opacidad y el tamaño de letra. La ventana muestra el resultado antes de guardar.
+- **Apariencia** — En Configuración → Apariencia eliges uno de los nueve temas (Noche, SOBar, Grafito, Bosque, Ciruela, Cielo, Menta, Contraste y Frutiger Aero) o tus propios colores, con o sin brillo de cristal, además de la opacidad y el tamaño de letra. La ventana muestra el resultado antes de guardar.
 - **Una sola barra** — Si abres SOBar cuando ya está en marcha, se muestra la barra existente.
 - **Recargar** — Para editar el archivo manualmente usa Inicio → Abrir config.json y después Recargar config.json. Si el archivo es inválido, la barra conserva la configuración que estaba usando. El guardado usa un archivo temporal y comprueba si los valores del archivo han cambiado desde la última carga.
 

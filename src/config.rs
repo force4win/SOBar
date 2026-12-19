@@ -74,6 +74,9 @@ pub struct Appearance {
     pub background_hex: String,
     pub text_hex: String,
     pub accent_hex: String,
+    /// Glass shine over the background color.
+    #[serde(default)]
+    pub glossy: bool,
     pub font_size: f32,
 }
 
